@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>退休資產活化建議報告-年配息精算版</title>
+    <style>
+        body { font-family: "Microsoft JhengHei", sans-serif; background-color: #f4f7f9; color: #333; margin: 0; padding: 20px; }
+        .container { max-width: 1300px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #1a5276; margin-bottom: 5px; }
+        .subtitle { text-align: center; color: #666; margin-bottom: 25px; font-size: 14px; }
+        
+        /* 意願與總量卡片 */
+        .intent-card { background: #e3f2fd; border: 2px solid #2196f3; padding: 20px; border-radius: 12px; margin-bottom: 25px; display: flex; align-items: center; justify-content: center; gap: 15px; }
+        .intent-card label { font-size: 18px; font-weight: bold; color: #0d47a1; }
+        .intent-card select { padding: 10px 20px; font-size: 16px; border-radius: 8px; border: 1px solid #2196f3; }
+
+        .summary-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 25px; }
+        .sum-card { padding: 20px; border-radius: 12px; color: white; text-align: center; }
+        .sum-a { background: #4a5568; }
+        .sum-b { background: #2b6cb0; }
+        .sum-val { font-size: 24px; font-weight: bold; margin-top: 10px; }
+
+        .config-section { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 25px; }
+        .card { padding: 20px; border-radius: 12px; border: 1px solid #e0e0e0; background: #fff; }
+        .card h3 { margin: 0 0 15px 0; font-size: 18px; color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; }
+        .input-group { margin-bottom: 12px; }
+        label { display: block; font-weight: bold; font-size: 13px; margin-bottom: 5px; color: #555; }
+        input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 15px; }
+        
+        .btn-group { display: flex; gap: 10px; margin-bottom: 30px; }
+        .btn-calc { background: #27ae60; color: white; flex: 2; padding: 16px; border-radius: 8px; border: none; font-size: 18px; font-weight: bold; cursor: pointer; }
+        .btn-print { background: #34495e; color: white; flex: 1; padding: 16px; border-radius: 8px; border: none; font-size: 18px; font-weight: bold; cursor: pointer; }
+        
+        .result-area { display: none; }
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 15px; }
+        th { background: #34495e; color: white; padding: 10px 2px; border: 1px solid #dee2e6; }
+        td { padding: 8px 2px; text-align: center; border: 1px solid #dee2e6; }
+        .row-repay { background-color: #fffde7; }
+        .highlight-b { color: #27ae60; font-weight: bold; }
+
+        @media print {
+            .intent-card, .config-section, .btn-group, h1:not(.print-title) { display: none !important; }
+            .result-area { display: block !important; }
+            .print-header { display: block !important; border-bottom: 2px solid #333; margin-bottom: 20px; text-align: center; }
+            @page { size: A4 landscape; margin: 1cm; }
+        }
+        .print-header { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="print-header">
+        <h2 class="print-title">退休資產活化建議報告 (年配息精算版)</h2>
+        <p>專業試算日期：<span id="currentDate"></span></p>
+    </div>
+
+    <h1>退休資產活化專業試算</h1>
+    <div class="subtitle">針對「年化收益率」與「全期債務歸零」之決策分析</div>
+
+    <div class="intent-card">
+        <label>您的資產規劃意願：</label>
+        <select id="inheritChoice">
+            <option value="yes">是的，我希望將不動產完整留給子女繼承</option>
+            <option value="no">不需要，以照顧我自己的老後生活優先</option>
+        </select>
+    </div>
+
+    <div class="config-section">
+        <div class="card">
+            <h3>方案 A：以房養老</h3>
+            <div class="input-group"><label>房屋價值 (萬)</label><input type="number" id="houseValue" value="2000"></div>
+            <div class="input-group"><label>貸款成數 (%)</label><input type="number" id="loanRatio" value="70"></div>
+            <div class="input-group"><label>房貸利率 (%)</label><input type="number" id="rateA" value="2.6" step="0.1"></div>
+            <div class="input-group"><label>貸款年限 (年)</label><input type="number" id="yearsA" value="30"></div>
+        </div>
+        <div class="card">
+            <h3>方案 B：理財型投資撥款</h3>
+            <div class="input-group"><label>房貸利率 (%)</label><input type="number" id="rateB" value="2.5" step="0.1"></div>
+            <div class="input-group"><label>投入本金比例 (佔撥款金額 %)</label><input type="number" id="investRatio" value="80" style="background:#e8f5e9"></div>
+            <div class="input-group"><label>基金/保單「年」配息率 (%)</label><input type="number" id="annualDivRate" value="10" step="0.1" style="background:#e8f5e9"></div>
+            <div class="input-group"><label>寬限期 (年)</label><input type="number" id="grace" value="5"></div>
+            <div class="input-group"><label style="color:#d35400;">第 5 年末手動還款 (萬)</label><input type="number" id="repayAmount" value="300" style="background:#fff9c4"></div>
+            <div class="input-group"><label>貸款總年限 (房貸期限, 年)</label><input type="number" id="yearsB" value="30"></div>
+        </div>
+    </div>
+
+    <div class="btn-group">
+        <button class="btn-calc" onclick="calculate()">執行專業歸零試算</button>
+        <button class="btn-print" onclick="window.print()">列印專業報告</button>
+    </div>
+
+    <div id="results" class="result-area">
+        <div class="summary-cards">
+            <div class="sum-card sum-a">
+                <div>方案 A：最終預估負債額 (遺產抵銷)</div>
+                <div class="sum-val" id="totalDebtA">0 萬元</div>
+            </div>
+            <div class="sum-card sum-b">
+                <div>方案 B：累積還款總額 (產權贖回)</div>
+                <div class="sum-val" id="totalRepayB">0 萬元</div>
+            </div>
+        </div>
+
+        <div id="summaryAdvice" style="background:#f0f7ff; padding:20px; border-radius:12px; margin-bottom:20px; font-size:16px; border-left:8px solid #2196f3; line-height:1.6;"></div>
+        
+        <table>
+            <thead>
+                <tr>
+                    <th rowspan="2" style="width:30px">年</th>
+                    <th colspan="4" style="background:#4a5568">方案 A：以房養老 (每月)</th>
+                    <th colspan="5" style="background:#2b6cb0">方案 B：投資保單 (每月與累積)</th>
+                </tr>
+                <tr>
+                    <th>應領</th>
+                    <th>實領金額</th>
+                    <th>累積欠款</th>
+                    <th>狀態</th>
+                    <th>每月配息</th>
+                    <th>房貸支出</th>
+                    <th>每月結餘</th>
+                    <th>累積還款額</th>
+                    <th>剩餘本金</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    document.getElementById('currentDate').innerText = new Date().toLocaleDateString();
+
+    function calculate() {
+        const houseValue = parseFloat(document.getElementById('houseValue').value);
+        const loanRatio = parseFloat(document.getElementById('loanRatio').value) / 100;
+        const totalLoan = houseValue * loanRatio;
+        
+        const yearsA = parseInt(document.getElementById('yearsA').value);
+        const rA = parseFloat(document.getElementById('rateA').value) / 100;
+        const monthlyGrossA = totalLoan / (yearsA * 12);
+
+        const yearsB = parseInt(document.getElementById('yearsB').value);
+        const rB = parseFloat(document.getElementById('rateB').value) / 100;
+        const grace = parseInt(document.getElementById('grace').value);
+        const repayAmount = parseFloat(document.getElementById('repayAmount').value);
+        const investRatio = parseFloat(document.getElementById('investRatio').value) / 100;
+        const aDivRate = parseFloat(document.getElementById('annualDivRate').value) / 100;
+        
+        // 方案 B：投入本金與每月配息換算 (年息 / 12)
+        const investedPrincipal = totalLoan * investRatio;
+        const monthlyDivB = (investedPrincipal * aDivRate) / 12;
+
+        let tableHtml = "";
+        let debtA = 0;
+        let debtB = totalLoan;
+        let cumRepayB = 0;
+        let monthlyLoanB = 0;
+
+        const maxYears = Math.max(yearsA, yearsB);
+
+        for (let y = 1; y <= maxYears; y++) {
+            // A 邏輯
+            let outA = { n: 0, d: 0 };
+            if (y <= yearsA) {
+                debtA += (monthlyGrossA * 12) + (debtA * (rA + 0.005));
+                outA.n = monthlyGrossA - Math.min(monthlyGrossA*0.33, (debtA*(rA+0.005)/12));
+                outA.d = debtA;
+            }
+
+            // B 邏輯 (歸零精算)
+            let outB = { pay: 0, rem: 0, acc: 0 };
+            if (y <= yearsB) {
+                if (y <= grace) {
+                    monthlyLoanB = (debtB * rB) / 12;
+                    cumRepayB += (monthlyLoanB * 12);
+                    if (y === grace) { 
+                        debtB = Math.max(0, debtB - repayAmount); 
+                        cumRepayB += repayAmount; 
+                    }
+                } else if (debtB > 0) {
+                    const mRateB = rB / 12;
+                    const remM = (yearsB - grace) * 12;
+                    // PMT 公式
+                    monthlyLoanB = debtB * (mRateB * Math.pow(1 + mRateB, remM)) / (Math.pow(1 + mRateB, remM) - 1);
+                    let annualInt = debtB * rB;
+                    debtB -= (monthlyLoanB * 12 - annualInt);
+                    cumRepayB += (monthlyLoanB * 12);
+                }
+                if (debtB < 0.1) debtB = 0;
+                outB.pay = monthlyLoanB;
+                outB.rem = debtB;
+                outB.acc = cumRepayB;
+            }
+
+            tableHtml += `<tr ${y===grace?'class="row-repay"':''}>
+                <td>${y}</td>
+                <td>${y<=yearsA ? monthlyGrossA.toFixed(1) : '-'}</td>
+                <td style="font-weight:bold">${y<=yearsA ? outA.n.toFixed(2) : '-'}</td>
+                <td style="color:#e67e22">${y<=yearsA ? outA.d.toFixed(1) : '-'}</td>
+                <td>${y<=yearsA ? '撥款中' : '合約結束'}</td>
+                <td style="color:#27ae60">${y<=yearsB ? monthlyDivB.toFixed(2) : '-'}</td>
+                <td style="color:#e74c3c">${y<=yearsB ? '-' + outB.pay.toFixed(2) : '-'}</td>
+                <td style="font-weight:bold">${y<=yearsB ? (monthlyDivB - outB.pay).toFixed(2) : '-'}</td>
+                <td style="color:#8e44ad">${y<=yearsB ? outB.acc.toFixed(1) : '-'}</td>
+                <td class="highlight-b">${y<=yearsB ? outB.rem.toFixed(1) : '-'}</td>
+            </tr>`;
+        }
+
+        document.getElementById('totalDebtA').innerText = Math.round(debtA) + " 萬元";
+        document.getElementById('totalRepayB').innerText = Math.round(cumRepayB) + " 萬元";
+
+        const choice = document.getElementById('inheritChoice').value;
+        let adviceText = `<strong>🎯 退休傳承財務診斷：</strong><br>`;
+        if (choice === 'yes') {
+            adviceText += `如果您希望<b>「留住房產」</b>，方案 B 是目前市場上最科學的選擇。在第 ${yearsB} 年時，您的房屋貸款將精確清償至 0。屆時，子女不僅繼承一間<b>無負擔的房屋</b>，您投入的 <b>${investedPrincipal.toFixed(0)} 萬</b> 投資本金依然存在（保單價值），這才是真正的資產傳承。`;
+        } else {
+            adviceText += `如果您優先考量<b>「老後生活舒適度」</b>且不考慮繼承，方案 A 雖然會讓房屋累積 ${Math.round(debtA)} 萬的負債，但您在退休期間完全不需要擔心「房貸還本」的壓力，這對於沒有傳承壓力的人來說是另一種彈性。`;
+        }
+
+        document.getElementById('summaryAdvice').innerHTML = adviceText;
+        document.getElementById('tableBody').innerHTML = tableHtml;
+        document.getElementById('results').style.display = 'block';
+    }
+</script>
+</body>
+</html>
